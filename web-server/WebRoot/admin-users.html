@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Management - Admin</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f4f4;
+            margin: 0;
+            padding: 0;
+        }
+        .header {
+            background-color: #dc3545;
+            color: white;
+            padding: 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .header h1 {
+            margin: 0;
+        }
+        .admin-badge {
+            background-color: #c82333;
+            color: white;
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.8rem;
+        }
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 2rem auto;
+            padding: 0 2rem;
+        }
+        .actions {
+            margin-bottom: 2rem;
+            display: flex;
+            gap: 1rem;
+        }
+        .btn {
+            padding: 0.5rem 1rem;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            text-decoration: none;
+            font-size: 1rem;
+        }
+        .btn-primary {
+            background-color: #007bff;
+            color: white;
+        }
+        .btn-primary:hover {
+            background-color: #0056b3;
+        }
+        .btn-danger {
+            background-color: #dc3545;
+            color: white;
+        }
+        .btn-danger:hover {
+            background-color: #c82333;
+        }
+        .btn-secondary {
+            background-color: #6c757d;
+            color: white;
+        }
+        .btn-secondary:hover {
+            background-color: #545b62;
+        }
+        .user-table {
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+        .user-table table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .user-table th, .user-table td {
+            padding: 1rem;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+        .user-table th {
+            background-color: #f8f9fa;
+            font-weight: bold;
+            color: #333;
+        }
+        .user-table tr:hover {
+            background-color: #f8f9fa;
+        }
+        .user-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+        .error {
+            color: #dc3545;
+            background-color: #f8d7da;
+            border: 1px solid #f5c6cb;
+            padding: 1rem;
+            border-radius: 4px;
+            margin-bottom: 1rem;
+        }
+        .success {
+            color: #155724;
+            background-color: #d4edda;
+            border: 1px solid #c3e6cb;
+            padding: 1rem;
+            border-radius: 4px;
+            margin-bottom: 1rem;
+        }
+        .loading {
+            text-align: center;
+            padding: 2rem;
+            color: #666;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+        }
+        .modal-content {
+            background-color: white;
+            margin: 10% auto;
+            padding: 2rem;
+            border-radius: 8px;
+            width: 90%;
+            max-width: 500px;
+        }
+        .close {
+            float: right;
+            font-size: 1.5rem;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .form-group {
+            margin-bottom: 1rem;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: bold;
+        }
+        .form-group input {
+            width: 100%;
+            padding: 0.5rem;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1><a href="/admin/dashboard" style="color: white; text-decoration: none;">Admin Dashboard</a> - User Management</h1>
+        <div class="user-info">
+            <span class="admin-badge">ADMIN</span>
+            <span id="admin-greeting">Welcome!</span>
+            <button class="btn btn-secondary" onclick="logout()">Logout</button>
+        </div>
+    </div>
+
+    <div class="container">
+        <div id="error-message" class="error" style="display: none;"></div>
+        <div id="success-message" class="success" style="display: none;"></div>
+
+        <div class="actions">
+            <button class="btn btn-primary" onclick="loadUsers()">Refresh Users</button>
+            <button class="btn btn-secondary" onclick="showAddUserModal()">Add New User</button>
+        </div>
+
+        <div id="loading" class="loading">Loading users...</div>
+
+        <div class="user-table" id="user-table" style="display: none;">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Username</th>
+                        <th>Full Name</th>
+                        <th>Email</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="user-table-body">
+                    <!-- Users will be loaded here -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Add/Edit User Modal -->
+    <div id="user-modal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal()">&times;</span>
+            <h2 id="modal-title">Add New User</h2>
+            <form id="user-form">
+                <input type="hidden" id="user-id">
+                <div class="form-group">
+                    <label for="username">Username:</label>
+                    <input type="text" id="username" required>
+                </div>
+                <div class="form-group">
+                    <label for="fname">First Name:</label>
+                    <input type="text" id="fname" required>
+                </div>
+                <div class="form-group">
+                    <label for="lname">Last Name:</label>
+                    <input type="text" id="lname" required>
+                </div>
+                <div class="form-group">
+                    <label for="email">Email:</label>
+                    <input type="email" id="email" required>
+                </div>
+                <div class="form-group" id="password-group">
+                    <label for="password">Password:</label>
+                    <input type="password" id="password" required>
+                </div>
+                <button type="submit" class="btn btn-primary" id="submit-btn">Add User</button>
+                <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        let currentAdmin = null;
+        let currentEditingUser = null;
+
+        function checkAdminAuth() {
+            const adminData = localStorage.getItem('admin');
+            if (!adminData) {
+                window.location.href = '/admin/login';
+                return;
+            }
+            currentAdmin = JSON.parse(adminData);
+            document.getElementById('admin-greeting').textContent = `Welcome, ${currentAdmin.username}!`;
+        }
+
+        function logout() {
+            localStorage.removeItem('admin');
+            window.location.href = '/admin/login';
+        }
+
+        async function loadUsers() {
+            const loading = document.getElementById('loading');
+            const table = document.getElementById('user-table');
+            const tbody = document.getElementById('user-table-body');
+
+            loading.style.display = 'block';
+            table.style.display = 'none';
+
+            try {
+                const response = await fetch('/users', {
+                    headers: {
+                        'Authorization': `Bearer ${currentAdmin.token}`
+                    }
+                });
+                const users = await response.json();
+
+                tbody.innerHTML = '';
+
+                users.forEach(user => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${user.id}</td>
+                        <td>${user.username}</td>
+                        <td>${user.fname} ${user.lname}</td>
+                        <td>${user.email}</td>
+                        <td class="user-actions">
+                            <button class="btn btn-primary" onclick="editUser(${user.id}, '${user.username}', '${user.fname}', '${user.lname}', '${user.email}')">Edit</button>
+                            <button class="btn btn-danger" onclick="deleteUser(${user.id})">Delete</button>
+                        </td>
+                    `;
+                    tbody.appendChild(row);
+                });
+
+                loading.style.display = 'none';
+                table.style.display = 'block';
+            } catch (error) {
+                loading.style.display = 'none';
+                showError('Failed to load users');
+            }
+        }
+
+        function showAddUserModal() {
+            currentEditingUser = null;
+            document.getElementById('modal-title').textContent = 'Add New User';
+            document.getElementById('submit-btn').textContent = 'Add User';
+            document.getElementById('password-group').style.display = 'block';
+            document.getElementById('password').required = true;
+
+            // Clear form
+            document.getElementById('user-form').reset();
+            document.getElementById('user-id').value = '';
+
+            document.getElementById('user-modal').style.display = 'block';
+        }
+
+        function editUser(id, username, fname, lname, email) {
+            currentEditingUser = { id, username, fname, lname, email };
+            document.getElementById('modal-title').textContent = 'Edit User';
+            document.getElementById('submit-btn').textContent = 'Update User';
+            document.getElementById('password-group').style.display = 'none';
+            document.getElementById('password').required = false;
+
+            // Fill form
+            document.getElementById('user-id').value = id;
+            document.getElementById('username').value = username;
+            document.getElementById('fname').value = fname;
+            document.getElementById('lname').value = lname;
+            document.getElementById('email').value = email;
+
+            document.getElementById('user-modal').style.display = 'block';
+        }
+
+        function closeModal() {
+            document.getElementById('user-modal').style.display = 'none';
+            document.getElementById('user-form').reset();
+        }
+
+        document.getElementById('user-form').addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            const id = document.getElementById('user-id').value;
+            const username = document.getElementById('username').value;
+            const fname = document.getElementById('fname').value;
+            const lname = document.getElementById('lname').value;
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+
+            let body = `username=${encodeURIComponent(username)}&fname=${encodeURIComponent(fname)}&lname=${encodeURIComponent(lname)}&email=${encodeURIComponent(email)}`;
+
+            if (password) {
+                body += `&password=${encodeURIComponent(password)}`;
+            }
+
+            try {
+                let response;
+                if (id) {
+                    // Update user
+                    response = await fetch(`/user/${id}`, {
+                        method: 'PUT',
+                        headers: {
+                            'Content-Type': 'application/x-www-form-urlencoded',
+                            'Authorization': `Bearer ${currentAdmin.token}`
+                        },
+                        body: body
+                    });
+                } else {
+                    // Create user
+                    response = await fetch('/register', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/x-www-form-urlencoded',
+                        },
+                        body: body
+                    });
+                }
+
+                if (response.ok) {
+                    closeModal();
+                    loadUsers();
+                    showSuccess(id ? 'User updated successfully' : 'User created successfully');
+                } else {
+                    showError('Failed to save user');
+                }
+            } catch (error) {
+                showError('Network error. Please try again.');
+            }
+        });
+
+        async function deleteUser(userId) {
+            if (!confirm('Are you sure you want to delete this user? This action cannot be undone.')) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`/user/${userId}`, {
+                    method: 'DELETE',
+                    headers: {
+                        'Authorization': `Bearer ${currentAdmin.token}`
+                    }
+                });
+
+                if (response.ok) {
+                    loadUsers();
+                    showSuccess('User deleted successfully');
+                } else {
+                    showError('Failed to delete user');
+                }
+            } catch (error) {
+                showError('Network error. Please try again.');
+            }
+        }
+
+        function showError(message) {
+            const errorDiv = document.getElementById('error-message');
+            const successDiv = document.getElementById('success-message');
+            errorDiv.textContent = message;
+            errorDiv.style.display = 'block';
+            successDiv.style.display = 'none';
+        }
+
+        function showSuccess(message) {
+            const errorDiv = document.getElementById('error-message');
+            const successDiv = document.getElementById('success-message');
+            successDiv.textContent = message;
+            successDiv.style.display = 'block';
+            errorDiv.style.display = 'none';
+        }
+
+        // Initialize page
+        checkAdminAuth();
+        loadUsers();
+    </script>
+</body>
+</html>

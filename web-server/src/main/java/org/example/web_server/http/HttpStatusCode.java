@@ -9,6 +9,8 @@ public enum HttpStatusCode {
     CLIENT_ERROR_404_NOT_FOUND(404, "Not Found"),
     CLIENT_ERROR_414_URI_TOO_LONG(414, "URI Too Long"),
 
+    REDIRECT_302_FOUND(302, "Found"),
+
     SERVER_ERROR_500_INTERNAL_SERVER_ERROR(500, "Internal Server Error"),
     SERVER_ERROR_501_NOT_IMPLEMENTED(501, "Not Implemented"),
     SERVER_ERROR_505_HTTP_VERSION_NOT_SUPPORTED(505, "Http Version Not Supported")

@@ -19,55 +19,44 @@ import java.io.File;
 public class HttpParser {
     private final static Logger logger = LoggerFactory.getLogger(HttpParser.class);
 
-    private static final int SP = 0x20;
     private static final int CR = 0x0D; // '\r'
     private static final int LF = 0x0A; // '\n'
 
     public HttpRequest parseHttpRequest(InputStream inputStream) throws HttpParsingException {
-        InputStreamReader reader = new InputStreamReader(inputStream, StandardCharsets.UTF_8);
-
+        BufferedInputStream bufferedInputStream = new BufferedInputStream(inputStream);
         HttpRequest request = new HttpRequest();
+
         try {
-            parseRequestLine(reader, request);
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
-        try {
-            parseHeaders(reader, request);
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
-        try {
+            parseRequestLine(bufferedInputStream, request);
+            parseHeaders(bufferedInputStream, request);
+
             if (request.getMethod() != null) {
-                if (
-                    request.getMethod().name().equals("POST") ||
-                    request.getMethod().name().equals("DELETE") ||
-                    request.getMethod().name().equals("PUT") ||
-                    request.getMethod().name().equals("PATCH")
-                ) {
-                    if (request.getHeader("Content-Type").contains("multipart/form-data")) {
-                        ByteArrayOutputStream buffer = new ByteArrayOutputStream();
-                        int contentLength = Integer.parseInt(request.getHeader("Content-Length"));
-                        int b;
-                        int len = 0;
+                String methodName = request.getMethod().name();
+                if (methodName.equals("POST") || methodName.equals("DELETE")
+                        || methodName.equals("PUT") || methodName.equals("PATCH")) {
 
-                        while ((b = inputStream.read()) >= 0) {
-                            buffer.write(b);   // append byte
-                            len++;
-                            if (len == contentLength) break;
-                        }
+                    String contentType = request.getHeader("Content-Type");
+                    if (contentType == null) {
+                        return request;
+                    }
 
-                        byte[] bodyBytes = buffer.toByteArray();
-                        System.out.println("Ended");
+                    String normalizedContentType = contentType.toLowerCase();
+                    int contentLength = getContentLength(request);
+                    if (contentLength == 0) {
+                        return request;
+                    }
 
+                    byte[] bodyBytes = readBodyBytes(bufferedInputStream, contentLength);
+
+                    if (normalizedContentType.contains("multipart/form-data")) {
                         try {
                             parseMultipartBody(request, bodyBytes);
                         } catch (Exception e) {
                             throw new HttpParsingException(HttpStatusCode.CLIENT_ERROR_400_BAD_REQUEST);
                         }
-                    } else if (request.getHeader("Content-Type").equals("application/x-www-form-urlencoded")
-                            || request.getHeader("Content-Type").equals("application/json")) {
-                        parseBody(reader, request);
+                    } else if (normalizedContentType.startsWith("application/x-www-form-urlencoded")
+                            || normalizedContentType.startsWith("application/json")) {
+                        parseBody(bodyBytes, request, normalizedContentType);
                     }
                 }
             }
@@ -77,57 +66,33 @@ public class HttpParser {
         return request;
     }
 
-    public void parseRequestLine(InputStreamReader reader, HttpRequest request) throws IOException, HttpParsingException {
-        StringBuilder processDataBuffer = new StringBuilder();
-        boolean methodParsed = false;
-        boolean requestTargetParsed = false;
-        int _byte;
-        while ((_byte = reader.read()) >= 0) {
-            if (_byte == CR) {
-                _byte = reader.read();
-                if (_byte == LF) {
-                    logger.debug("Request line to process: {}", processDataBuffer.toString());
-                    if (!requestTargetParsed) {
-                        throw new HttpParsingException(HttpStatusCode.CLIENT_ERROR_400_BAD_REQUEST);
-                    }
-                    try {
-                        request.setHttpVersion(processDataBuffer.toString());
-                    } catch (BadHttpVersionException e) {
-                        throw new HttpParsingException(HttpStatusCode.CLIENT_ERROR_400_BAD_REQUEST);
-                    }
-                    return;
-                } else {
-                    throw new HttpParsingException(HttpStatusCode.CLIENT_ERROR_400_BAD_REQUEST);
-                }
+    private void parseRequestLine(InputStream inputStream, HttpRequest request) throws IOException, HttpParsingException {
+        String requestLine = readLine(inputStream);
+        if (requestLine == null || requestLine.isBlank()) {
+            throw new HttpParsingException(HttpStatusCode.CLIENT_ERROR_400_BAD_REQUEST);
+        }
+
+        logger.debug("Request line to process: {}", requestLine);
+        String[] parts = requestLine.split("\\s+");
+        if (parts.length != 3) {
+            throw new HttpParsingException(HttpStatusCode.CLIENT_ERROR_400_BAD_REQUEST);
+        }
+
+        request.setMethod(parts[0]);
+        request.setRequestTarget(parts[1]);
+
+        if (request.getRequestTarget().contains("?")) {
+            String[] targetParts = request.getRequestTarget().split("\\?", 2);
+            if (targetParts.length == 2) {
+                parseUrlParameters(targetParts[1], request);
+                request.setRequestTarget(targetParts[0]);
             }
-            if (_byte == SP) {
-                if (!methodParsed) {
-                    logger.debug("Request line to process: {}", processDataBuffer.toString());
-                    request.setMethod(processDataBuffer.toString());
-                    methodParsed = true;
-                } else if (!requestTargetParsed) {
-                    logger.debug("Request line to process: {}", processDataBuffer.toString());
-                    request.setRequestTarget(processDataBuffer.toString());
-                    if (request.getRequestTarget().contains("?")) {
-                        String[] parts = request.getRequestTarget().split("\\?", 2);
-                        if (parts.length == 2) {
-                            parseUrlParameters(parts[1], request);
-                            request.setRequestTarget(parts[0]);
-                        }
-                    }
-                    requestTargetParsed = true;
-                } else {
-                    throw new HttpParsingException(HttpStatusCode.CLIENT_ERROR_400_BAD_REQUEST);
-                }
-                processDataBuffer.delete(0, processDataBuffer.length());
-            } else {
-                processDataBuffer.append((char)_byte);
-                if (!methodParsed) {
-                    if (processDataBuffer.length() > HttpMethod.MAX_LENGTH) {
-                        throw new HttpParsingException(HttpStatusCode.SERVER_ERROR_501_NOT_IMPLEMENTED);
-                    }
-                }
-            }
+        }
+
+        try {
+            request.setHttpVersion(parts[2]);
+        } catch (BadHttpVersionException e) {
+            throw new HttpParsingException(HttpStatusCode.CLIENT_ERROR_400_BAD_REQUEST);
         }
     }
 
@@ -147,28 +112,14 @@ public class HttpParser {
         }
     }
 
-    public void parseHeaders(InputStreamReader reader, HttpRequest request) throws IOException, HttpParsingException {
-        StringBuilder processingDataBuilder = new StringBuilder();
-        boolean crlfFound = false;
-        int _byte;
-        while ((_byte = reader.read()) >= 0) {
-            if (_byte == CR) {
-                _byte = reader.read();
-                if (_byte == LF) {
-                    if (!crlfFound) {
-                        crlfFound = true;
-                        procesSingleHeaderField(processingDataBuilder, request);
-                        processingDataBuilder.delete(0, processingDataBuilder.length());
-                    } else {
-                        return;
-                    }
-                } else {
-                    throw new HttpParsingException(HttpStatusCode.CLIENT_ERROR_400_BAD_REQUEST);
-                }
-            } else {
-                crlfFound = false;
-                processingDataBuilder.append((char)_byte);
+    private void parseHeaders(InputStream inputStream, HttpRequest request) throws IOException, HttpParsingException {
+        String line;
+        while ((line = readLine(inputStream)) != null) {
+            if (line.isEmpty()) {
+                return;
             }
+            StringBuilder builder = new StringBuilder(line);
+            procesSingleHeaderField(builder, request);
         }
     }
 
@@ -187,45 +138,17 @@ public class HttpParser {
         }
     }
 
-    public void parseBody(InputStreamReader reader, HttpRequest request) throws IOException, HttpParsingException {
-        String contentLengthValue = request.getHeader("Content-Length");
-        if (contentLengthValue == null) {
+    private void parseBody(byte[] bodyBytes, HttpRequest request, String normalizedContentType) throws HttpParsingException {
+        if (bodyBytes.length == 0) {
             return;
         }
 
-        int contentLength;
-        try {
-            contentLength = Integer.parseInt(contentLengthValue);
-        } catch (NumberFormatException e) {
-            throw new HttpParsingException(HttpStatusCode.CLIENT_ERROR_400_BAD_REQUEST);
-        }
+        String body = new String(bodyBytes, StandardCharsets.UTF_8);
 
-        if (contentLength < 0) {
-            throw new HttpParsingException(HttpStatusCode.CLIENT_ERROR_400_BAD_REQUEST);
-        }
-
-        char[] bodyChars = new char[contentLength];
-        int readTotal = 0;
-
-        try {
-            while (readTotal < contentLength) {
-                int readNow = reader.read(bodyChars, readTotal, contentLength - readTotal);
-                if (readNow == -1) break;
-                readTotal += readNow;
-            }
-        } catch (IOException e) {
-            throw new HttpParsingException(HttpStatusCode.SERVER_ERROR_500_INTERNAL_SERVER_ERROR);
-        }
-
-        String body = new String(bodyChars);
-
-        String contentType = request.getHeader("Content-Type");
-        if (contentType != null) {
-            if (contentType.equals("application/x-www-form-urlencoded")) {
-                parseUrlEncodedBody(body, request);
-            } else if (contentType.equals("application/json")) {
-                parseJsonBody(body, request);
-            }
+        if (normalizedContentType.startsWith("application/x-www-form-urlencoded")) {
+            parseUrlEncodedBody(body, request);
+        } else if (normalizedContentType.startsWith("application/json")) {
+            parseJsonBody(body, request);
         }
     }
 
@@ -285,49 +208,142 @@ public class HttpParser {
 
     public void parseMultipartBody(HttpRequest request, byte[] bodyBytes) throws Exception {
         String contentType = request.getHeader("Content-Type");
-        String boundary = contentType.split("boundary=")[1];
+        String boundary = extractBoundary(contentType);
         String boundaryLine = "--" + boundary;
-        String endBoundary = boundaryLine + "--";
 
         String raw = new String(bodyBytes, StandardCharsets.ISO_8859_1);
-        String[] parts = raw.split(boundaryLine);
+        String[] parts = raw.split(Pattern.quote(boundaryLine));
 
-        for (String part: parts) {
-            if (part.startsWith("--")) continue;
+        MultipartBody multipartBody = request.getMultipartBody();
+
+        for (String part : parts) {
+            if (part == null || part.isBlank()) {
+                continue;
+            }
+
+            if (part.startsWith("--")) {
+                continue;
+            }
+
+            if (part.startsWith("\r\n")) {
+                part = part.substring(2);
+            }
+
             int headerEndIndex = part.indexOf("\r\n\r\n");
-            if (headerEndIndex < 0) continue;
+            if (headerEndIndex < 0) {
+                continue;
+            }
+
             String header = part.substring(0, headerEndIndex);
             String content = part.substring(headerEndIndex + 4);
-            MultipartBody multipartBody = request.getMultipartBody();
+
             String cd = Arrays.stream(header.split("\r\n"))
-                    .filter(h -> h.startsWith("Content-Disposition"))
-                    .findFirst().orElse(null);
+                    .filter(h -> h.toLowerCase().startsWith("content-disposition"))
+                    .findFirst()
+                    .orElse(null);
+            if (cd == null) {
+                continue;
+            }
+
             String contentTypePart = Arrays.stream(header.split("\r\n"))
-                    .filter(h -> h.startsWith("Content-Type"))
+                    .filter(h -> h.toLowerCase().startsWith("content-type"))
                     .map(h -> h.split(":", 2)[1].trim())
                     .findFirst()
                     .orElse("application/octet-stream");
+
             Matcher nameM = Pattern.compile("name=\"(.*?)\"").matcher(cd);
-            String name = null;
-            if (nameM.find()) {
-                name = nameM.group(1);
-            } else {
+            if (!nameM.find()) {
                 continue;
             }
-            String filename = null;
+            String name = nameM.group(1);
+
             Matcher fileM = Pattern.compile("filename=\"(.*?)\"").matcher(cd);
-            if (fileM.find()) {
-                filename = fileM.group(1);
-            }
+            String filename = fileM.find() ? fileM.group(1) : null;
+
+            byte[] contentBytes = content.getBytes(StandardCharsets.ISO_8859_1);
+
             if (filename == null || filename.isEmpty()) {
-                String strData = new String(content.getBytes(StandardCharsets.ISO_8859_1), StandardCharsets.UTF_8);
+                String strData = new String(contentBytes, StandardCharsets.UTF_8);
                 multipartBody.addBody(name, strData);
             } else {
-                multipartBody.addFile(filename, new FileUpload(contentTypePart, content.getBytes(StandardCharsets.ISO_8859_1)));
-                saveUploadedFile(filename, content.getBytes(StandardCharsets.ISO_8859_1));
+                multipartBody.addFile(filename, new FileUpload(contentTypePart, contentBytes));
+                saveUploadedFile(filename, contentBytes);
             }
-            request.setMultipartBody(multipartBody);
         }
+
+        request.setMultipartBody(multipartBody);
+    }
+
+    private int getContentLength(HttpRequest request) throws HttpParsingException {
+        String contentLengthValue = request.getHeader("Content-Length");
+        if (contentLengthValue == null) {
+            return 0;
+        }
+
+        try {
+            int contentLength = Integer.parseInt(contentLengthValue);
+            if (contentLength < 0) {
+                throw new NumberFormatException("Negative content length");
+            }
+            return contentLength;
+        } catch (NumberFormatException e) {
+            throw new HttpParsingException(HttpStatusCode.CLIENT_ERROR_400_BAD_REQUEST);
+        }
+    }
+
+    private byte[] readBodyBytes(InputStream inputStream, int contentLength) throws IOException, HttpParsingException {
+        byte[] buffer = new byte[contentLength];
+        int totalRead = 0;
+
+        while (totalRead < contentLength) {
+            int read = inputStream.read(buffer, totalRead, contentLength - totalRead);
+            if (read == -1) {
+                throw new HttpParsingException(HttpStatusCode.CLIENT_ERROR_400_BAD_REQUEST);
+            }
+            totalRead += read;
+        }
+        return buffer;
+    }
+
+    private String readLine(InputStream inputStream) throws IOException, HttpParsingException {
+        StringBuilder line = new StringBuilder();
+        int current;
+        while ((current = inputStream.read()) >= 0) {
+            if (current == CR) {
+                int next = inputStream.read();
+                if (next == LF) {
+                    break;
+                }
+                throw new HttpParsingException(HttpStatusCode.CLIENT_ERROR_400_BAD_REQUEST);
+            }
+            line.append((char) current);
+        }
+
+        if (current < 0 && line.length() == 0) {
+            return null;
+        }
+
+        return line.toString();
+    }
+
+    private String extractBoundary(String contentType) throws HttpParsingException {
+        if (contentType == null) {
+            throw new HttpParsingException(HttpStatusCode.CLIENT_ERROR_400_BAD_REQUEST);
+        }
+
+        String[] parts = contentType.split(";");
+        for (String part : parts) {
+            String trimmed = part.trim();
+            if (trimmed.toLowerCase().startsWith("boundary=")) {
+                String boundary = trimmed.substring(trimmed.indexOf('=') + 1).trim();
+                if (boundary.startsWith("\"") && boundary.endsWith("\"") && boundary.length() >= 2) {
+                    boundary = boundary.substring(1, boundary.length() - 1);
+                }
+                return boundary;
+            }
+        }
+
+        throw new HttpParsingException(HttpStatusCode.CLIENT_ERROR_400_BAD_REQUEST);
     }
 
     private void saveUploadedFile(String fileName, byte[] data) {

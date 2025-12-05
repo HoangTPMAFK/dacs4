@@ -2,11 +2,203 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <link rel="shortcut icon" href="img/python.ico" type="image/x-icon" />
-    <title>Title</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="shortcut icon" href="/static/img/python.ico" type="image/x-icon" />
+    <title><%page_title%></title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f4f4;
+            margin: 0;
+            padding: 0;
+        }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 2rem 1rem;
+            text-align: center;
+        }
+        .header h1 {
+            margin: 0 0 0.5rem 0;
+            font-size: 2.5rem;
+        }
+        .header p {
+            margin: 0;
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+        .actions {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+        }
+        .btn {
+            display: inline-block;
+            padding: 0.75rem 1.5rem;
+            background-color: #007bff;
+            color: white;
+            text-decoration: none;
+            border-radius: 6px;
+            transition: background-color 0.2s;
+            font-size: 1rem;
+        }
+        .btn:hover {
+            background-color: #0056b3;
+        }
+        .btn.secondary {
+            background-color: #28a745;
+        }
+        .btn.secondary:hover {
+            background-color: #218838;
+        }
+        .btn.danger {
+            background-color: #dc3545;
+        }
+        .btn.danger:hover {
+            background-color: #c82333;
+        }
+        .blog-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 2rem;
+        }
+        .blog-card {
+            background-color: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            transition: transform 0.3s, box-shadow 0.3s;
+            border: 1px solid #e9ecef;
+        }
+        .blog-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+        }
+        .blog-header {
+            padding: 1.5rem;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+        .blog-title {
+            margin: 0 0 0.5rem 0;
+            font-size: 1.25rem;
+            font-weight: bold;
+        }
+        .blog-title a {
+            color: white;
+            text-decoration: none;
+        }
+        .blog-title a:hover {
+            text-decoration: underline;
+        }
+        .blog-meta {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+        .blog-content {
+            padding: 1.5rem;
+            color: #333;
+            line-height: 1.6;
+        }
+        .blog-footer {
+            padding: 1rem 1.5rem;
+            background-color: #f8f9fa;
+            border-top: 1px solid #e9ecef;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.9rem;
+        }
+        .blog-author {
+            font-weight: 500;
+            color: #007bff;
+        }
+        .blog-comments {
+            color: #666;
+        }
+        .no-blogs {
+            text-align: center;
+            padding: 4rem 2rem;
+            color: #666;
+            background-color: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+        .no-blogs h2 {
+            margin: 0 0 1rem 0;
+            color: #333;
+        }
+        .no-blogs p {
+            margin: 0;
+            font-size: 1.1rem;
+        }
+        .footer {
+            text-align: center;
+            padding: 2rem;
+            color: #666;
+            border-top: 1px solid #e9ecef;
+            margin-top: 3rem;
+            background-color: white;
+        }
+        @media (max-width: 768px) {
+            .blog-grid {
+                grid-template-columns: 1fr;
+            }
+            .actions {
+                flex-direction: column;
+                align-items: center;
+            }
+            .btn {
+                width: 200px;
+                text-align: center;
+            }
+        }
+    </style>
 </head>
 <body>
-    <h1>This is a test HTML file</h1>
-    <img src="img/Java-Logo.png">
+    <div class="header">
+        <h1><%site_title%></h1>
+        <p><%site_description%></p>
+    </div>
+
+    <div class="container">
+        <div class="actions">
+            <%auth_buttons%>
+            <a href="/admin/login" class="btn danger">Admin Login</a>
+        </div>
+
+        <%loop:blog%>
+        <div class="blog-card">
+            <div class="blog-header">
+                <h2 class="blog-title">
+                    <a href="/blogs/<%blog_id%>"><%blog_title%></a>
+                </h2>
+                <div class="blog-meta">
+                    Posted <%blog_date%>
+                </div>
+            </div>
+            <div class="blog-content">
+                <%blog_content%>
+            </div>
+            <div class="blog-footer">
+                <span class="blog-author">By <%blog_author%></span>
+                <span class="blog-comments"><%blog_comments%> comments</span>
+            </div>
+        </div>
+        <%endloop%>
+
+        <%no_blogs_message%>
+    </div>
+
+    <div class="footer">
+        <p><%footer_text%></p>
+    </div>
 </body>
 </html>

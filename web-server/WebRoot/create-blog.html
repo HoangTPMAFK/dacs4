@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create/Edit Blog - Blog Website</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f4f4;
+            margin: 0;
+            padding: 0;
+        }
+        .header {
+            background-color: #007bff;
+            color: white;
+            padding: 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .header h1 {
+            margin: 0;
+        }
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        .container {
+            max-width: 800px;
+            margin: 2rem auto;
+            padding: 0 2rem;
+        }
+        .form-container {
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            padding: 2rem;
+        }
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 2rem;
+        }
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: #555;
+            font-weight: bold;
+        }
+        input[type="text"] {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 1rem;
+        }
+        textarea {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 1rem;
+            resize: vertical;
+            min-height: 300px;
+            font-family: inherit;
+        }
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            text-decoration: none;
+            font-size: 1rem;
+            margin-right: 0.5rem;
+        }
+        .btn-primary {
+            background-color: #007bff;
+            color: white;
+        }
+        .btn-primary:hover {
+            background-color: #0056b3;
+        }
+        .btn-secondary {
+            background-color: #6c757d;
+            color: white;
+        }
+        .btn-secondary:hover {
+            background-color: #545b62;
+        }
+        .btn-danger {
+            background-color: #dc3545;
+            color: white;
+        }
+        .btn-danger:hover {
+            background-color: #c82333;
+        }
+        .actions {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 2rem;
+        }
+        .error {
+            color: #dc3545;
+            background-color: #f8d7da;
+            border: 1px solid #f5c6cb;
+            padding: 1rem;
+            border-radius: 4px;
+            margin-bottom: 1rem;
+        }
+        .success {
+            color: #155724;
+            background-color: #d4edda;
+            border: 1px solid #c3e6cb;
+            padding: 1rem;
+            border-radius: 4px;
+            margin-bottom: 1rem;
+        }
+        .loading {
+            text-align: center;
+            padding: 2rem;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1><a href="dashboard.html" style="color: white; text-decoration: none;">Blog Website</a></h1>
+        <div class="user-info">
+            <span id="user-greeting">Welcome!</span>
+            <button class="btn btn-secondary" onclick="logout()">Logout</button>
+        </div>
+    </div>
+
+    <div class="container">
+        <div id="error-message" class="error" style="display: none;"></div>
+        <div id="success-message" class="success" style="display: none;"></div>
+
+        <div id="loading" class="loading">Loading...</div>
+
+        <div id="form-container" style="display: none;">
+            <form id="blog-form">
+                <h1 id="form-title">Create New Blog</h1>
+
+                <div class="form-group">
+                    <label for="title">Blog Title:</label>
+                    <input type="text" id="title" name="title" required placeholder="Enter your blog title">
+                </div>
+
+                <div class="form-group">
+                    <label for="content">Blog Content:</label>
+                    <textarea id="content" name="content" required placeholder="Write your blog content here..."></textarea>
+                </div>
+
+                <div class="actions">
+                    <div>
+                        <a href="dashboard.html" class="btn btn-secondary">Cancel</a>
+                    </div>
+                    <div>
+                        <button type="submit" class="btn btn-primary" id="submit-btn">Create Blog</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        let currentUser = null;
+        let isEditMode = false;
+        let blogId = null;
+
+        function checkAuth() {
+            const userData = localStorage.getItem('user');
+            if (!userData) {
+                window.location.href = 'login.html';
+                return;
+            }
+            currentUser = JSON.parse(userData);
+            document.getElementById('user-greeting').textContent = `Welcome, ${currentUser.username}!`;
+        }
+
+        function logout() {
+            localStorage.removeItem('user');
+            window.location.href = 'login.html';
+        }
+
+        function getBlogId() {
+            const urlParams = new URLSearchParams(window.location.search);
+            return urlParams.get('id');
+        }
+
+        async function loadBlogForEdit() {
+            const id = getBlogId();
+            if (!id) {
+                showForm();
+                return;
+            }
+
+            blogId = id;
+            isEditMode = true;
+
+            try {
+                const response = await fetch(`/blogs/${id}`);
+                const blog = await response.json();
+
+                if (!response.ok) {
+                    showError('Blog not found or you do not have permission to edit it');
+                    return;
+                }
+
+                // Check if user owns the blog
+                if (blog.owner.id !== currentUser.id) {
+                    showError('You do not have permission to edit this blog');
+                    return;
+                }
+
+                document.getElementById('title').value = blog.title;
+                document.getElementById('content').value = blog.content;
+                document.getElementById('form-title').textContent = 'Edit Blog';
+                document.getElementById('submit-btn').textContent = 'Update Blog';
+
+                showForm();
+            } catch (error) {
+                showError('Failed to load blog for editing');
+            }
+        }
+
+        function showForm() {
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('form-container').style.display = 'block';
+        }
+
+        async function submitBlog(e) {
+            e.preventDefault();
+
+            const title = document.getElementById('title').value;
+            const content = document.getElementById('content').value;
+
+            if (!title.trim() || !content.trim()) {
+                showError('Title and content are required');
+                return;
+            }
+
+            const successDiv = document.getElementById('success-message');
+            const errorDiv = document.getElementById('error-message');
+
+            successDiv.style.display = 'none';
+            errorDiv.style.display = 'none';
+
+            try {
+                let response;
+                const body = `title=${encodeURIComponent(title)}&content=${encodeURIComponent(content)}`;
+
+                if (isEditMode) {
+                    response = await fetch(`/blogs/${blogId}`, {
+                        method: 'PUT',
+                        headers: {
+                            'Content-Type': 'application/x-www-form-urlencoded',
+                        },
+                        body: body
+                    });
+                } else {
+                    response = await fetch('/blogs', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/x-www-form-urlencoded',
+                        },
+                        body: body
+                    });
+                }
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    successDiv.textContent = isEditMode ? 'Blog updated successfully!' : 'Blog created successfully!';
+                    successDiv.style.display = 'block';
+
+                    setTimeout(() => {
+                        window.location.href = 'dashboard.html';
+                    }, 1500);
+                } else {
+                    showError('Failed to save blog. Please try again.');
+                }
+            } catch (error) {
+                showError('Network error. Please try again.');
+            }
+        }
+
+        function showError(message) {
+            const errorDiv = document.getElementById('error-message');
+            errorDiv.textContent = message;
+            errorDiv.style.display = 'block';
+        }
+
+        // Initialize page
+        checkAuth();
+
+        // Add form submit listener
+        document.getElementById('blog-form').addEventListener('submit', submitBlog);
+
+        // Load blog if editing
+        loadBlogForEdit();
+    </script>
+</body>
+</html>

@@ -106,5 +106,12 @@ public class JWT {
 
         return json.substring(start, end).trim();
     }
+
+    public static boolean isAdmin(String token) {
+        if (!verifyToken(token)) return false;
+        String role = getRole(token);
+        if (role == null) return false;
+        return role.equals("admin");
+    }
 }
 

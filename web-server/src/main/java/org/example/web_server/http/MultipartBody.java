@@ -1,6 +1,5 @@
 package org.example.web_server.http;
 
-import java.io.File;
 import java.util.HashMap;
 
 public class MultipartBody {

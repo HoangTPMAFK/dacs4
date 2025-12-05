@@ -83,6 +83,24 @@ public class HttpResponse {
         }
     }
 
+    public void sendBytes(byte[] data, String contentType) {
+        try {
+            String header =
+                    "HTTP/1.1 200 OK\r\n" +
+                            "Content-Type: " + contentType + "\r\n" +
+                            "Content-Length: " + data.length + "\r\n" +
+                            buildCustomHeaders() +
+                            "Connection: close\r\n\r\n";
+
+            output.write(header.getBytes());
+            output.write(data);
+            output.flush();
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
     public void sendError(HttpStatusCode status) {
         try {
             String bodyText = status.STATUS_CODE + " " + status.MESSAGE;

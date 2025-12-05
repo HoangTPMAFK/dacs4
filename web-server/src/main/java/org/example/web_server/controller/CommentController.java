@@ -66,13 +66,13 @@ public class CommentController {
     public void createComment(HttpRequest request, HttpResponse response) {
         // Get token from cookie
         String token = getCookie(request, "token");
-        if (token == null || !JWT.verifyTokenWithExp(token)) {
+        if (token == null) {
             response.sendError(HttpStatusCode.CLIENT_ERROR_401_UNAUTHORIZED);
             return;
         }
 
         Map<String, Object> payload = parseJWTPayload(token);
-        if (payload == null) {
+        if (payload == null || payload.get("id") == null) {
             response.sendError(HttpStatusCode.CLIENT_ERROR_401_UNAUTHORIZED);
             return;
         }
@@ -124,13 +124,13 @@ public class CommentController {
 
     public void updateComment(HttpRequest request, HttpResponse response) {
         String token = getCookie(request, "token");
-        if (token == null || !JWT.verifyTokenWithExp(token)) {
+        if (token == null) {
             response.sendError(HttpStatusCode.CLIENT_ERROR_401_UNAUTHORIZED);
             return;
         }
 
         Map<String, Object> payload = parseJWTPayload(token);
-        if (payload == null) {
+        if (payload == null || payload.get("id") == null) {
             response.sendError(HttpStatusCode.CLIENT_ERROR_401_UNAUTHORIZED);
             return;
         }
@@ -179,13 +179,13 @@ public class CommentController {
 
     public void deleteComment(HttpRequest request, HttpResponse response) {
         String token = getCookie(request, "token");
-        if (token == null || !JWT.verifyTokenWithExp(token)) {
+        if (token == null) {
             response.sendError(HttpStatusCode.CLIENT_ERROR_401_UNAUTHORIZED);
             return;
         }
 
         Map<String, Object> payload = parseJWTPayload(token);
-        if (payload == null) {
+        if (payload == null || payload.get("id") == null) {
             response.sendError(HttpStatusCode.CLIENT_ERROR_401_UNAUTHORIZED);
             return;
         }
@@ -273,13 +273,13 @@ public class CommentController {
 
     public void reportComment(HttpRequest request, HttpResponse response) {
         String token = getCookie(request, "token");
-        if (token == null || !JWT.verifyTokenWithExp(token)) {
+        if (token == null) {
             response.sendError(HttpStatusCode.CLIENT_ERROR_401_UNAUTHORIZED);
             return;
         }
 
         Map<String, Object> payload = parseJWTPayload(token);
-        if (payload == null) {
+        if (payload == null || payload.get("id") == null) {
             response.sendError(HttpStatusCode.CLIENT_ERROR_401_UNAUTHORIZED);
             return;
         }

@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%profile_name%>'s Profile - Blog Website</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f4f4;
+            margin: 0;
+            padding: 0;
+        }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 2rem 1rem;
+            text-align: center;
+        }
+        .header h1 {
+            margin: 0 0 0.5rem 0;
+            font-size: 2.5rem;
+        }
+        .header p {
+            margin: 0;
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+        .profile-section {
+            background-color: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            padding: 2rem;
+            margin-bottom: 2rem;
+        }
+        .profile-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+        }
+        .profile-avatar {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 3rem;
+            font-weight: bold;
+            margin-right: 2rem;
+            flex-shrink: 0;
+            overflow: hidden;
+            position: relative;
+        }
+        .profile-avatar-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: none;
+        }
+        .profile-avatar-initial {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .profile-info {
+            flex: 1;
+        }
+        .profile-name {
+            font-size: 2rem;
+            margin: 0 0 0.5rem 0;
+            color: #333;
+        }
+        .profile-username {
+            color: #666;
+            font-size: 1.1rem;
+            margin-bottom: 1rem;
+        }
+        .profile-details {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+        .profile-detail {
+            background-color: #f8f9fa;
+            padding: 1rem;
+            border-radius: 8px;
+        }
+        .profile-detail-label {
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 0.5rem;
+        }
+        .profile-detail-value {
+            color: #666;
+        }
+        .create-blog-section {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 2rem;
+            border-radius: 12px;
+            margin-bottom: 2rem;
+        }
+        .create-blog-section h2 {
+            margin: 0 0 1rem 0;
+            font-size: 1.8rem;
+        }
+        .create-blog-form {
+            display: grid;
+            gap: 1rem;
+        }
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+        .form-group label {
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+        }
+        .form-group input,
+        .form-group textarea {
+            padding: 0.75rem;
+            border: none;
+            border-radius: 6px;
+            font-size: 1rem;
+        }
+        .form-group textarea {
+            resize: vertical;
+            min-height: 120px;
+        }
+        .create-blog-btn {
+            background-color: #28a745;
+            color: white;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 6px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            align-self: flex-start;
+        }
+        .create-blog-btn:hover {
+            background-color: #218838;
+        }
+        .blogs-section h2 {
+            margin: 0 0 1.5rem 0;
+            color: #333;
+            font-size: 1.8rem;
+        }
+        .blog-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 1.5rem;
+        }
+        .blog-card {
+            background-color: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            transition: transform 0.3s, box-shadow 0.3s;
+            border: 1px solid #e9ecef;
+        }
+        .blog-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+        }
+        .blog-header {
+            padding: 1.5rem;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+        .blog-title {
+            margin: 0 0 0.5rem 0;
+            font-size: 1.25rem;
+            font-weight: bold;
+        }
+        .blog-title a {
+            color: white;
+            text-decoration: none;
+        }
+        .blog-title a:hover {
+            text-decoration: underline;
+        }
+        .blog-meta {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+        .blog-content {
+            padding: 1.5rem;
+            color: #333;
+            line-height: 1.6;
+        }
+        .blog-footer {
+            padding: 1rem 1.5rem;
+            background-color: #f8f9fa;
+            border-top: 1px solid #e9ecef;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.9rem;
+            flex-wrap: wrap;
+        }
+        .blog-author {
+            font-weight: 500;
+            color: #007bff;
+        }
+        .blog-comments {
+            color: #666;
+        }
+        .blog-actions {
+            margin-top: 0.5rem;
+        }
+        .btn-sm {
+            padding: 0.25rem 0.5rem;
+            font-size: 0.8rem;
+        }
+        .no-blogs {
+            text-align: center;
+            padding: 3rem 2rem;
+            color: #666;
+            background-color: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+        .no-blogs h3 {
+            margin: 0 0 1rem 0;
+            color: #333;
+        }
+        .actions {
+            text-align: center;
+            margin-top: 2rem;
+        }
+        .btn {
+            display: inline-block;
+            padding: 0.75rem 1.5rem;
+            background-color: #007bff;
+            color: white;
+            text-decoration: none;
+            border-radius: 6px;
+            margin: 0.5rem;
+            transition: background-color 0.2s;
+        }
+        .btn:hover {
+            background-color: #0056b3;
+        }
+        .btn.secondary {
+            background-color: #6c757d;
+        }
+        .btn.secondary:hover {
+            background-color: #545b62;
+        }
+        .blog-actions {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 0.5rem;
+        }
+        .settings-section {
+            background-color: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            padding: 2rem;
+            margin-bottom: 2rem;
+        }
+        .settings-section h2 {
+            margin: 0 0 1.5rem 0;
+            color: #333;
+            font-size: 1.8rem;
+        }
+        .settings-form {
+            display: grid;
+            gap: 1.5rem;
+        }
+        .settings-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+        .settings-group-full {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1rem;
+        }
+        .settings-group label {
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 0.5rem;
+        }
+        .settings-group input,
+        .settings-group textarea {
+            padding: 0.75rem;
+            border: 2px solid #e9ecef;
+            border-radius: 6px;
+            font-size: 1rem;
+            transition: border-color 0.2s;
+        }
+        .settings-group input:focus,
+        .settings-group textarea:focus {
+            outline: none;
+            border-color: #007bff;
+        }
+        .avatar-upload {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        .avatar-upload label {
+            font-weight: bold;
+            color: #333;
+            margin: 0;
+        }
+        .avatar-upload input[type="file"] {
+            padding: 0.5rem;
+            border: 2px solid #e9ecef;
+            border-radius: 6px;
+            background-color: #f8f9fa;
+        }
+        .settings-buttons {
+            display: flex;
+            gap: 1rem;
+            justify-content: flex-end;
+            margin-top: 1rem;
+        }
+        .btn-settings {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 6px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-settings.primary {
+            background-color: #28a745;
+            color: white;
+        }
+        .btn-settings.primary:hover {
+            background-color: #218838;
+        }
+        .btn-settings.secondary {
+            background-color: #6c757d;
+            color: white;
+        }
+        .btn-settings.secondary:hover {
+            background-color: #545b62;
+        }
+        .error {
+            color: #dc3545;
+            background-color: #f8d7da;
+            border: 1px solid #f5c6cb;
+            padding: 1rem;
+            border-radius: 4px;
+            margin-bottom: 1rem;
+        }
+        @media (max-width: 768px) {
+            .profile-header {
+                flex-direction: column;
+                text-align: center;
+            }
+            .profile-avatar {
+                margin-right: 0;
+                margin-bottom: 1rem;
+            }
+            .blog-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1><%site_title%></h1>
+        <p>User Profiles</p>
+    </div>
+
+    <div class="container">
+        <div id="error-message" class="error" style="display: <%error_display%>;"><%error_message%></div>
+
+        <div class="profile-section">
+            <div class="profile-header">
+                <div class="profile-avatar">
+                    <img src="<%user_avatar_url%>" alt="Profile avatar" class="profile-avatar-img" style="display: <%avatar_img_display%>;">
+                    <div class="profile-avatar-initial" style="display: <%avatar_initial_display%>;">
+                        <%user_initial%>
+                    </div>
+                </div>
+                <div class="profile-info">
+                    <h1 class="profile-name"><%user_full_name%></h1>
+                    <div class="profile-username">@<%user_username%></div>
+                    <div class="profile-details">
+                        <div class="profile-detail">
+                            <div class="profile-detail-label">Email</div>
+                            <div class="profile-detail-value"><%user_email%></div>
+                        </div>
+                        <div class="profile-detail">
+                            <div class="profile-detail-label">Member Since</div>
+                            <div class="profile-detail-value"><%user_join_date%></div>
+                        </div>
+                        <div class="profile-detail">
+                            <div class="profile-detail-label">Total Blogs</div>
+                            <div class="profile-detail-value"><%user_blog_count%></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <%settings_section%>
+
+        <%create_blog_section%>
+
+        <div class="profile-section">
+            <h2 class="blogs-section"><%profile_name%>'s Blog Posts</h2>
+            <%blogs_content%>
+        </div>
+
+        <div class="actions">
+            <a href="/" class="btn secondary">← Back to Home</a>
+        </div>
+    </div>
+
+    <script>
+        async function createBlog(event) {
+            event.preventDefault();
+
+            const title = document.getElementById('blog-title').value;
+            const content = document.getElementById('blog-content').value;
+
+            if (!title.trim() || !content.trim()) {
+                alert('Title and content are required');
+                return;
+            }
+
+            try {
+                const response = await fetch('/blogs', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                    },
+                    body: `title=${encodeURIComponent(title)}&content=${encodeURIComponent(content)}`
+                });
+
+                if (response.ok) {
+                    alert('Blog created successfully!');
+                    window.location.reload();
+                } else {
+                    alert('Failed to create blog');
+                }
+            } catch (error) {
+                alert('Network error. Please try again.');
+            }
+        }
+
+        function deleteBlog(blogId) {
+            if (confirm('Are you sure you want to delete this blog?')) {
+                fetch(`/blogs/${blogId}`, {
+                    method: 'DELETE'
+                }).then(response => {
+                    if (response.ok) {
+                        window.location.reload();
+                    } else {
+                        alert('Failed to delete blog');
+                    }
+                });
+            }
+        }
+
+        async function updateUserInfo(event) {
+            event.preventDefault();
+
+            const username = document.getElementById('settings-username').value;
+            const fname = document.getElementById('settings-fname').value;
+            const lname = document.getElementById('settings-lname').value;
+            const email = document.getElementById('settings-email').value;
+
+            if (!username.trim() || !fname.trim() || !lname.trim() || !email.trim()) {
+                alert('All fields are required');
+                return;
+            }
+
+            try {
+                const response = await fetch(`/user/<%current_user_id%>`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                    },
+                    body: `username=${encodeURIComponent(username)}&fname=${encodeURIComponent(fname)}&lname=${encodeURIComponent(lname)}&email=${encodeURIComponent(email)}`
+                });
+
+                if (response.ok) {
+                    alert('Profile updated successfully!');
+                    window.location.reload();
+                } else {
+                    const errorData = await response.json();
+                    alert('Failed to update profile: ' + (errorData.message || 'Unknown error'));
+                }
+            } catch (error) {
+                alert('Network error. Please try again.');
+                console.error('Update user error:', error);
+            }
+        }
+
+        async function updateAvatar(event) {
+            event.preventDefault();
+
+            const avatarInput = document.getElementById('avatar-input');
+            const file = avatarInput.files[0];
+
+            if (!file) {
+                alert('Please select an image file');
+                return;
+            }
+
+            // Validate file type
+            if (!file.type.startsWith('image/')) {
+                alert('Please select a valid image file');
+                return;
+            }
+
+            // Validate file size (max 5MB)
+            if (file.size > 5 * 1024 * 1024) {
+                alert('File size must be less than 5MB');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('avatar', file);
+
+            try {
+                const response = await fetch(`/user/<%current_user_id%>/avatar`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (response.ok) {
+                    alert('Avatar updated successfully!');
+                    window.location.reload();
+                } else {
+                    const errorData = await response.json();
+                    alert('Failed to update avatar: ' + (errorData.message || 'Unknown error'));
+                }
+            } catch (error) {
+                alert('Network error. Please try again.');
+                console.error('Update avatar error:', error);
+            }
+        }
+    </script>
+</body>
+</html>
